@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fluxo de Caixa - Gestão Financeira</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">💰</div>
+                <h1>Fluxo de Caixa</h1>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-view="dashboard">
+                    <span class="icon">📊</span>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-view="transactions">
+                    <span class="icon">📝</span>
+                    <span>Lançamentos</span>
+                </button>
+                <button class="nav-item" data-view="reports">
+                    <span class="icon">📈</span>
+                    <span>Relatórios</span>
+                </button>
+                <button class="nav-item" data-view="categories">
+                    <span class="icon">🏷️</span>
+                    <span>Categorias</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="btn-export" onclick="app.exportData()">
+                    <span>💾</span> Exportar Dados
+                </button>
+                <button class="btn-import" onclick="document.getElementById('importFile').click()">
+                    <span>📥</span> Importar Dados
+                </button>
+                <input type="file" id="importFile" accept=".json" style="display:none" onchange="app.importData(this)">
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h2 id="pageTitle">Dashboard</h2>
+                    <p id="currentDate"></p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-primary" onclick="app.openModal()">
+                        <span>+</span> Novo Lançamento
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view active">
+                <div class="cards-grid">
+                    <div class="card balance">
+                        <div class="card-header">
+                            <span class="card-icon">💰</span>
+                            <span class="card-label">Saldo Atual</span>
+                        </div>
+                        <div class="card-value" id="balanceValue">R$ 0,00</div>
+                        <div class="card-trend" id="balanceTrend">--</div>
+                    </div>
+
+                    <div class="card income">
+                        <div class="card-header">
+                            <span class="card-icon">📈</span>
+                            <span class="card-label">Entradas (Mês)</span>
+                        </div>
+                        <div class="card-value" id="incomeValue">R$ 0,00</div>
+                        <div class="card-trend positive">+12% vs mês anterior</div>
+                    </div>
+
+                    <div class="card expense">
+                        <div class="card-header">
+                            <span class="card-icon">📉</span>
+                            <span class="card-label">Saídas (Mês)</span>
+                        </div>
+                        <div class="card-value" id="expenseValue">R$ 0,00</div>
+                        <div class="card-trend negative">-5% vs mês anterior</div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="chart-container">
+                        <h3>Fluxo de Caixa - Últimos 6 Meses</h3>
+                        <canvas id="cashFlowChart"></canvas>
+                    </div>
+
+                    <div class="recent-transactions">
+                        <h3>Últimos Lançamentos</h3>
+                        <div id="recentTransactionsList" class="transactions-list">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions View -->
+            <div id="transactions-view" class="view">
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label>Período:</label>
+                        <input type="month" id="filterMonth" onchange="app.filterTransactions()">
+                    </div>
+                    <div class="filter-group">
+                        <label>Tipo:</label>
+                        <select id="filterType" onchange="app.filterTransactions()">
+                            <option value="">Todos</option>
+                            <option value="income">Entrada</option>
+                            <option value="expense">Saída</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Categoria:</label>
+                        <select id="filterCategory" onchange="app.filterTransactions()">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div class="filter-group search">
+                        <input type="text" id="searchText" placeholder="Buscar..." onkeyup="app.filterTransactions()">
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th>Tipo</th>
+                                <th>Valor</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTableBody">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports View -->
+            <div id="reports-view" class="view">
+                <div class="reports-grid">
+                    <div class="chart-container full-width">
+                        <h3>Despesas por Categoria</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3>Evolução Mensal</h3>
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+
+                    <div class="summary-cards">
+                        <h3>Resumo do Ano</h3>
+                        <div id="yearSummary" class="summary-list">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories View -->
+            <div id="categories-view" class="view">
+                <div class="categories-layout">
+                    <div class="category-section">
+                        <h3>Categorias de Entrada</h3>
+                        <div id="incomeCategories" class="category-list">
+                            <!-- Preenchido via JS -->
+                        </div>
+                        <button class="btn-secondary" onclick="app.handleAddCategory('income')">
+                            + Nova Categoria
+                        </button>
+                    </div>
+
+                    <div class="category-section">
+                        <h3>Categorias de Saída</h3>
+                        <div id="expenseCategories" class="category-list">
+                            <!-- Preenchido via JS -->
+                        </div>
+                        <button class="btn-secondary" onclick="app.handleAddCategory('expense')">
+                            + Nova Categoria
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Novo Lançamento -->
+    <div id="transactionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Novo Lançamento</h3>
+                <button class="close-btn" onclick="app.closeModal()">&times;</button>
+            </div>
+            <form id="transactionForm" onsubmit="app.saveTransaction(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tipo *</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="type" value="income" required>
+                                <span class="radio-custom income">Entrada</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="type" value="expense" required>
+                                <span class="radio-custom expense">Saída</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Data *</label>
+                        <input type="date" name="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Valor *</label>
+                        <input type="number" name="amount" step="0.01" min="0.01" required placeholder="0,00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Descrição *</label>
+                    <input type="text" name="description" required placeholder="Ex: Aluguel, Salário, etc.">
+                </div>
+
+                <div class="form-group">
+                    <label>Categoria *</label>
+                    <select name="category" required>
+                        <option value="">Selecione...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Observações</label>
+                    <textarea name="notes" rows="3" placeholder="Observações adicionais..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="app.closeModal()">Cancelar</button>
+                    <button type="submit" class="btn-save">Salvar Lançamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="chart.umd.min.js" onerror="this.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'"></script>
+    <script src="app.js"></script>
+</body>
+</html>
